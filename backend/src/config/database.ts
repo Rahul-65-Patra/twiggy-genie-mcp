@@ -3,7 +3,7 @@ import dns from "node:dns";
 import { env } from "./env.js";
 
 // Configure DNS servers
-dns.setServers(["1.1.1.1", "8.8.8.8"]);
+dns.setServers(["1.1.1.1", "8.8.8.8"]);  
 
 export async function connectDatabase() {
   try { 
