@@ -255,7 +255,7 @@ describe("Twiggy Authentication API", () => {
         budget: 500
       });
 
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(400);  
   });
 
 });
