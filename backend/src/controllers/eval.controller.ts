@@ -36,10 +36,10 @@ export async function createEvalTokenController(
     const result = await createEvalUser(input);
 
     res.status(200).json({
-      token: result.token
+      token: result.token 
     });
 
-  } catch (error) {
+  } catch (error) { 
     next(error);
   }
 }

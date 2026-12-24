@@ -6,7 +6,7 @@ import { env } from "./env.js";
 dns.setServers(["1.1.1.1", "8.8.8.8"]);
 
 export async function connectDatabase() {
-  try {
+  try { 
     await mongoose.connect(env.MONGODB_URI);
 
     console.log("MongoDB connected successfully");
