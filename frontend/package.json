@@ -1,4 +1,16 @@
 {
+  "name": "twiggy-genie-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:ai": "vitest run tests/ai.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
   "dependencies": {
     "@ai-sdk/google": "^2.0.116",
     "@ai-sdk/mcp": "^2.0.121",
@@ -20,18 +32,11 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.31",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.1.2",
+    "typescript": "5.9.3",
     "vitest": "^5.1.2"
-  },
-  "scripts": {
-    "test": "vitest run",
-    "test:ai": "vitest run tests/ai.test.ts",
-    "typecheck": "tsc --noEmit",
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint ."
   }
 }

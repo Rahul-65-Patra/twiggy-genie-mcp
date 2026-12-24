@@ -1,0 +1,197 @@
+
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #fff9f2;
+  --surface: #ffffff;
+  --foreground: #182c23;
+  --muted: #64748b;
+  --border: #e8e5df;
+  --primary: #ea580c;
+  --primary-hover: #c2410c;
+  --forest: #182c23;
+  --success: #16a34a;
+}
+
+.dark {
+  --background: #101714;
+  --surface: #19231e;
+  --foreground: #f5f5f4;
+  --muted: #a8b5ad;
+  --border: #334139;
+  --primary: #f97316;
+  --primary-hover: #ea580c;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+button, a, input, textarea, select {
+  transition: all 180ms ease;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid #fb923c;
+  outline-offset: 3px;
+}
+
+::selection {
+  background: #fed7aa;
+  color: #7c2d12;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #b8c0ba;
+  border-radius: 20px;
+}
+
+.container-main {
+  width: min(1280px, 92%);
+  margin-inline: auto;
+}
+
+.surface-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  box-shadow: 0 8px 32px rgba(20, 35, 25, 0.04);
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 14px;
+  background: var(--primary);
+  color: white;
+  padding: 13px 22px;
+  font-weight: 600;
+}
+
+.btn-primary:hover {
+  background: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 20px;
+  background: var(--surface);
+}
+
+.btn-secondary:hover {
+  border-color: var(--primary);
+}
+
+.input-field {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 13px 15px;
+  background: var(--surface);
+  color: var(--foreground);
+  outline: none;
+}
+
+.input-field:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px #f9731620;
+}
+
+.hero-gradient {
+  background:
+    radial-gradient(
+      circle at 85% 40%,
+      #f9731620,
+      transparent 40%
+    ),
+    var(--background);
+}
+
+.animate-enter {
+  animation: enter 0.55s ease both;
+}
+
+.animate-float {
+  animation: float 5s ease-in-out infinite;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
