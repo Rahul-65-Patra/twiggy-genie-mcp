@@ -1,0 +1,16 @@
+{
+  "dependencies": {
+    "@ai-sdk/google": "^2.0.116",
+    "@ai-sdk/mcp": "^2.0.121",
+    "@ai-sdk/react": "^2.0.306",
+    "@modelcontextprotocol/sdk": "^1.25.2",
+    "ai": "^5.0.303",
+    "axios": "^1.23.0",
+    "lucide-react": "^1.96.0",
+    "react-markdown": "^10.1.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}
