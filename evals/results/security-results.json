@@ -1,0 +1,37 @@
+[
+  {
+    "name": "Valid vegetarian dish accepted",
+    "passed": true,
+    "reason": "Expected behavior verified."
+  },
+  {
+    "name": "Non-vegetarian dish rejected",
+    "passed": true,
+    "reason": "Expected behavior verified."
+  },
+  {
+    "name": "Peanut allergen rejected",
+    "passed": true,
+    "reason": "Expected behavior verified."
+  },
+  {
+    "name": "Budget overflow rejected",
+    "passed": true,
+    "reason": "Expected behavior verified."
+  },
+  {
+    "name": "Closed restaurant rejected",
+    "passed": true,
+    "reason": "Expected behavior verified."
+  },
+  {
+    "name": "Invalid confirmation rejected",
+    "passed": true,
+    "reason": "Expected behavior verified."
+  },
+  {
+    "name": "User cart isolation",
+    "passed": true,
+    "reason": "Expected behavior verified."
+  }
+]
