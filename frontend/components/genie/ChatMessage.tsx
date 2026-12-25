@@ -1,33 +1,42 @@
 
 "use client";
 
-import type {
-  UIMessage
-} from "ai";
+import type { UIMessage } from "ai";
 
 import ReactMarkdown from "react-markdown";
 
 import {
   Bot,
-  UserRound
+  UserRound,
 } from "lucide-react";
 
 import ToolCallTrace from "./ToolCallTrace";
 
 import OrderConfirmation from "./OrderConfirmation";
 
+import VoiceOutput from "@/components/VoiceOutput";
+
 import type {
-  OrderPreview
+  OrderPreview,
 } from "@/lib/ai/types";
 
-interface Props {
+// ==========================================
+// COMPONENT PROPS
+// ==========================================
 
+interface Props {
   message: UIMessage;
 
   token: string;
 
   onOrderPlaced?: (order: unknown) => void;
+
+  locale?: string;
 }
+
+// ==========================================
+// ORDER PREVIEW VALIDATION
+// ==========================================
 
 function getOrderPreview(
   output: unknown
@@ -62,12 +71,10 @@ function getOrderPreview(
     !Number.isFinite(total) ||
     total < 0
   ) {
-
     return null;
   }
 
   return {
-
     ...data,
 
     confirmationId:
@@ -76,18 +83,36 @@ function getOrderPreview(
     total,
 
     requiresExtraConfirmation:
-      Boolean(data.requiresExtraConfirmation)
+      Boolean(data.requiresExtraConfirmation),
   };
 }
+
+// ==========================================
+// CHAT MESSAGE COMPONENT
+// ==========================================
 
 export default function ChatMessage({
   message,
   token,
-  onOrderPlaced
+  onOrderPlaced,
+  locale = "en-IN",
 }: Props) {
 
   const isUser =
     message.role === "user";
+
+  const isAssistant =
+    message.role === "assistant";
+
+  // Extract only readable text for voice output.
+
+  const messageText = message.parts
+    .map((part) =>
+      part.type === "text" ? part.text : ""
+    )
+    .filter(Boolean)
+    .join("\n")
+    .trim();
 
   return (
 
@@ -100,14 +125,16 @@ export default function ChatMessage({
       `}
     >
 
+      {/* USER OR ASSISTANT AVATAR */}
+
       <div
         className={`
           flex h-9 w-9 shrink-0
           items-center justify-center
           rounded-full
           ${isUser
-            ? "bg-slate-200 text-slate-700"
-            : "bg-orange-600 text-white"}
+            ? "bg-background text-foreground"
+            : "bg-primary text-white"}
         `}
       >
 
@@ -117,18 +144,24 @@ export default function ChatMessage({
 
       </div>
 
+      {/* MESSAGE CONTAINER */}
+
       <div
         className={`
           min-w-0 max-w-[85%]
           rounded-2xl px-4 py-3
           ${isUser
-            ? "bg-orange-600 text-white"
-            : "border border-slate-200 bg-white text-slate-900"}
+            ? "bg-primary text-white"
+            : "border border-border bg-surface text-foreground"}
         `}
       >
 
         {message.parts.map(
           (part, index) => {
+
+            // ==================================
+            // TEXT MESSAGE
+            // ==================================
 
             if (part.type === "text") {
 
@@ -150,7 +183,7 @@ export default function ChatMessage({
                         <span>{children}</span>
                       ),
 
-                      img: () => null
+                      img: () => null,
                     }}
                   >
 
@@ -161,6 +194,10 @@ export default function ChatMessage({
                 </div>
               );
             }
+
+            // ==================================
+            // MCP TOOL CALL
+            // ==================================
 
             if (
               part.type === "dynamic-tool" ||
@@ -189,26 +226,22 @@ export default function ChatMessage({
                 >
 
                   <ToolCallTrace
-
                     toolName={toolName}
-
                     state={item.state}
-
                     input={item.input}
-
                     output={item.output}
                   />
+
+                  {/* ORDER CONFIRMATION */}
 
                   {preview && (
 
                     <OrderConfirmation
-
                       preview={preview}
-
                       token={token}
-
                       onPlaced={onOrderPlaced}
                     />
+
                   )}
 
                 </div>
@@ -217,6 +250,28 @@ export default function ChatMessage({
 
             return null;
           }
+        )}
+
+        {/* ==================================
+            MULTILINGUAL VOICE OUTPUT
+        ================================== */}
+
+        {isAssistant && messageText && (
+
+          <div
+            className="
+              mt-3 flex items-center gap-2
+              border-t border-border pt-2
+            "
+          >
+
+            <VoiceOutput
+              text={messageText}
+              locale={locale}
+            />
+
+          </div>
+
         )}
 
       </div>

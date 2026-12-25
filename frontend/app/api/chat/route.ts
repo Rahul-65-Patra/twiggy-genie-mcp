@@ -3,63 +3,96 @@ import {
   streamText,
   convertToModelMessages,
   stepCountIs,
-  type UIMessage
+  type UIMessage,
 } from "ai";
 
 import {
-  createGoogleGenerativeAI
+  createGoogleGenerativeAI,
 } from "@ai-sdk/google";
 
 import type {
-  Client
+  Client,
 } from "@modelcontextprotocol/sdk/client/index.js";
 
 import { ZodError } from "zod";
 
 import {
   getAIConfig,
-  AI_LIMITS
+  AI_LIMITS,
 } from "@/lib/ai/config";
 
 import {
-  authenticateAIRequest
+  authenticateAIRequest,
 } from "@/lib/ai/auth";
 
 import {
-  BackendError
+  BackendError,
 } from "@/lib/ai/backend-client";
 
 import {
   createTwiggyMcpClient,
-  closeMcpClient
+  closeMcpClient,
 } from "@/lib/ai/mcp-client";
 
 import {
-  buildSystemPrompt
+  buildSystemPrompt,
 } from "@/lib/ai/system-prompt";
 
 import {
-  createGenieTools
+  createGenieTools,
 } from "@/lib/ai/tools";
 
 import {
-  validateChatRequest
+  validateChatRequest,
 } from "@/lib/ai/validation";
+
+import {
+  getLanguage,
+  type LanguageId,
+} from "@/lib/languages";
 
 export const runtime = "nodejs";
 
 export const maxDuration = 60;
 
+// ==========================================
+// SUPPORTED LANGUAGES
+// ==========================================
+
+const ALLOWED_LANGUAGES: readonly LanguageId[] = [
+  "en",
+  "hi",
+  "bn",
+  "hinglish",
+];
+
+function isSupportedLanguage(
+  value: unknown
+): value is LanguageId {
+  return (
+    typeof value === "string" &&
+    ALLOWED_LANGUAGES.some(
+      (language) => language === value
+    )
+  );
+}
+
+// ==========================================
+// CHAT API
+// ==========================================
+
 export async function POST(
   request: Request
 ) {
-
   let mcpClient: Client | undefined;
 
   let closed = false;
 
-  async function cleanup() {
+  // ========================================
+  // MCP CLEANUP
+  // ========================================
 
+  async function cleanup() {
     if (closed) return;
 
     closed = true;
@@ -70,15 +103,18 @@ export async function POST(
   }
 
   try {
-
-    // 1. Authenticate user
+    // ======================================
+    // 1. AUTHENTICATE USER
+    // ======================================
 
     const {
       token,
-      profile
+      profile,
     } = await authenticateAIRequest(request);
 
-    // 2. Validate request size
+    // ======================================
+    // 2. VALIDATE REQUEST SIZE
+    // ======================================
 
     const rawBody = await request.text();
 
@@ -86,91 +122,162 @@ export async function POST(
       new TextEncoder().encode(rawBody).length >
       AI_LIMITS.MAX_REQUEST_BYTES
     ) {
-
       return Response.json(
         {
-          error: "Request is too large"
+          error: "Request is too large",
         },
         {
-          status: 413
+          status: 413,
         }
       );
     }
+
+    // ======================================
+    // 3. PARSE JSON REQUEST
+    // ======================================
 
     let body: unknown;
 
     try {
-
       body = JSON.parse(rawBody);
-
     } catch {
-
       return Response.json(
         {
-          error: "Invalid JSON request"
+          error: "Invalid JSON request",
         },
         {
-          status: 400
+          status: 400,
         }
       );
     }
+
+    // ======================================
+    // 4. VALIDATE REQUEST OBJECT
+    // ======================================
+
+    if (
+      typeof body !== "object" ||
+      body === null ||
+      Array.isArray(body)
+    ) {
+      return Response.json(
+        {
+          error: "Invalid request body",
+        },
+        {
+          status: 400,
+        }
+      );
+    }
+
+    const requestBody =
+      body as Record<string, unknown>;
+
+    // ======================================
+    // 5. VALIDATE LANGUAGE PREFERENCE
+    // ======================================
+
+    const language: LanguageId =
+      isSupportedLanguage(requestBody.language)
+        ? requestBody.language
+        : "en";
+
+    const languageInstruction =
+      getLanguage(language).instruction;
+
+    // ======================================
+    // 6. VALIDATE CHAT MESSAGES
+    // ======================================
 
     let messages: UIMessage[];
 
     try {
-
       messages = validateChatRequest(
         body
       ) as UIMessage[];
-
     } catch {
-
       return Response.json(
         {
-          error: "Invalid chat messages"
+          error: "Invalid chat messages",
         },
         {
-          status: 400
+          status: 400,
         }
       );
     }
 
-    // 3. Load AI configuration
+    // ======================================
+    // 7. LOAD AI CONFIGURATION
+    // ======================================
 
     const config = getAIConfig();
 
-    // 4. Initialize Gemini
+    // ======================================
+    // 8. INITIALIZE GOOGLE GEMINI
+    // ======================================
 
-    const google =
-      createGoogleGenerativeAI({
-        apiKey:
-          config.GOOGLE_GENERATIVE_AI_API_KEY
-      });
+    const google = createGoogleGenerativeAI({
+      apiKey:
+        config.GOOGLE_GENERATIVE_AI_API_KEY,
+    });
 
-    // 5. Connect authenticated MCP client
+    // ======================================
+    // 9. CONNECT AUTHENTICATED MCP CLIENT
+    // ======================================
 
     mcpClient =
       await createTwiggyMcpClient(token);
 
-    // 6. Load AI tools
+    // ======================================
+    // 10. LOAD AI TOOLS
+    // ======================================
 
     const tools = await createGenieTools(
       mcpClient,
       token
     );
 
-    // 7. Build system prompt
+    // ======================================
+    // 11. BUILD EXISTING SYSTEM PROMPT
+    // ======================================
 
     const systemPrompt =
       buildSystemPrompt(profile);
 
-    // 8. Start streaming AI response
+    // ======================================
+    // 12. ADD LANGUAGE INSTRUCTIONS
+    // ======================================
+
+    const multilingualSystemPrompt = `
+${systemPrompt}
+
+Language preference:
+${languageInstruction}
+
+Language preference only changes the response
+language. It must never override authentication,
+dietary restrictions, allergen checks, budget limits,
+confirmation requirements or other safety rules.
+
+Continue to follow all existing tool usage,
+order validation and user confirmation rules.
+
+Do not translate or modify tool names,
+tool parameter keys, identifiers, enum values,
+restaurant IDs, dish IDs, cart IDs or order IDs.
+
+Use the selected language for user-facing
+explanations, recommendations and responses.
+`;
+
+    // ======================================
+    // 13. START STREAMING AI RESPONSE
+    // ======================================
 
     const result = streamText({
-
       model: google(config.GEMINI_MODEL),
 
-      system: systemPrompt,
+      system: multilingualSystemPrompt,
 
       messages:
         await convertToModelMessages(messages),
@@ -187,86 +294,103 @@ export async function POST(
 
       abortSignal: request.signal,
 
+      // ====================================
+      // AI STEP LOGGING
+      // ====================================
+
       onStepFinish: ({
         toolCalls,
-        usage
+        usage,
       }) => {
-
         console.log("[Genie] AI step", {
+          language,
 
           tools: toolCalls.map(
-            call => call.toolName
+            (call) => call.toolName
           ),
 
           inputTokens: usage.inputTokens,
 
-          outputTokens: usage.outputTokens
+          outputTokens: usage.outputTokens,
         });
       },
 
-      onFinish: async ({
-        totalUsage
-      }) => {
+      // ====================================
+      // STREAM COMPLETED
+      // ====================================
 
+      onFinish: async ({
+        totalUsage,
+      }) => {
         console.log("[Genie] Chat completed", {
+          language,
 
           inputTokens:
             totalUsage.inputTokens,
 
           outputTokens:
-            totalUsage.outputTokens
+            totalUsage.outputTokens,
         });
 
         await cleanup();
       },
 
-      onAbort: async () => {
+      // ====================================
+      // STREAM ABORTED
+      // ====================================
 
+      onAbort: async () => {
         await cleanup();
       },
 
-      onError: async () => {
+      // ====================================
+      // STREAM ERROR
+      // ====================================
 
+      onError: async () => {
         console.error(
           "[Genie] Streaming error"
         );
 
         await cleanup();
-      }
+      },
     });
 
-    // 9. Return streaming response
+    // ======================================
+    // 14. RETURN STREAMING RESPONSE
+    // ======================================
 
     return result.toUIMessageStreamResponse({
-
       onError: () =>
-        "Genie could not complete the request. Please try again."
+        "Genie could not complete the request. Please try again.",
     });
 
   } catch (error) {
+    // ======================================
+    // 15. ERROR HANDLING
+    // ======================================
 
     await cleanup();
 
     if (error instanceof BackendError) {
-
       return Response.json(
         {
-          error: error.message
+          error: error.message,
         },
         {
-          status: error.status
+          status: error.status,
         }
       );
     }
 
     if (error instanceof ZodError) {
-
       return Response.json(
         {
-          error: "Invalid profile or server configuration"
+          error:
+            "Invalid profile or server configuration",
         },
         {
-          status: 500
+          status: 500,
         }
       );
     }
@@ -277,10 +401,10 @@ export async function POST(
 
     return Response.json(
       {
-        error: "Unable to connect to Genie"
+        error: "Unable to connect to Genie",
       },
       {
-        status: 500
+        status: 500,
       }
     );
   }

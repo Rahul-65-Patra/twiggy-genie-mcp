@@ -5,22 +5,26 @@ import { useState } from "react";
 
 import {
   Send,
-  Square
+  Square,
 } from "lucide-react";
 
-interface Props {
+import VoiceInput from "@/components/VoiceInput";
 
+interface Props {
   onSend: (message: string) => void;
 
   onStop: () => void;
 
   busy: boolean;
+
+  locale?: string;
 }
 
 export default function ChatInput({
   onSend,
   onStop,
-  busy
+  busy,
+  locale = "en-IN",
 }: Props) {
 
   const [input, setInput] =
@@ -43,7 +47,7 @@ export default function ChatInput({
 
     <form
 
-      onSubmit={event => {
+      onSubmit={(event) => {
 
         event.preventDefault();
 
@@ -53,20 +57,24 @@ export default function ChatInput({
       className="
         flex items-end gap-2
         rounded-2xl border
-        border-slate-200 bg-white
+        border-border bg-surface
         p-3 shadow-sm
+        transition
+        focus-within:border-primary
       "
     >
+
+      {/* CHAT TEXT INPUT */}
 
       <textarea
 
         value={input}
 
-        onChange={event =>
+        onChange={(event) =>
           setInput(event.target.value)
         }
 
-        onKeyDown={event => {
+        onKeyDown={(event) => {
 
           if (
             event.key === "Enter" &&
@@ -82,18 +90,40 @@ export default function ChatInput({
 
         placeholder="Ask Genie for your favourite food..."
 
+        aria-label="Chat message"
+
         rows={1}
 
         maxLength={6000}
 
+        disabled={busy}
+
         className="
-          max-h-40 min-h-10 flex-1
+          max-h-40 min-h-10
+          min-w-0 flex-1
           resize-y bg-transparent
           px-2 py-2 text-sm
-          text-slate-900
+          text-foreground
+          placeholder:text-muted
           outline-none
+          disabled:opacity-60
         "
       />
+
+      {/* MULTILINGUAL VOICE INPUT */}
+
+      <VoiceInput
+        key={locale}
+        locale={locale}
+        disabled={busy}
+        onTranscript={(text) => {
+          if (!busy) {
+            setInput(text.slice(0, 6000));
+          }
+        }}
+      />
+
+      {/* STOP OR SEND BUTTON */}
 
       {busy ? (
 
@@ -105,9 +135,14 @@ export default function ChatInput({
 
           aria-label="Stop response"
 
+          title="Stop response"
+
           className="
-            rounded-xl bg-slate-800
-            p-3 text-white
+            shrink-0 rounded-xl
+            bg-foreground
+            p-3 text-background
+            transition
+            hover:opacity-80
           "
         >
 
@@ -125,10 +160,15 @@ export default function ChatInput({
 
           aria-label="Send message"
 
+          title="Send message"
+
           className="
-            rounded-xl bg-orange-600
+            shrink-0 rounded-xl
+            bg-primary
             p-3 text-white
-            hover:bg-orange-700
+            transition
+            hover:opacity-90
+            disabled:cursor-not-allowed
             disabled:opacity-40
           "
         >

@@ -1,15 +1,8 @@
-
 "use client";
 
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useChat } from "@ai-sdk/react";
-
 import { DefaultChatTransport } from "ai";
 
 import {
@@ -20,21 +13,28 @@ import {
   ShoppingBag,
   Loader2,
   X,
+  Users,
 } from "lucide-react";
 
 import { useAuth } from "@/context/AuthContext";
-
 import { useCart } from "@/context/CartContext";
 
-import DashboardShell from
-  "@/components/layout/DashboardShell";
+import DashboardShell from "@/components/layout/DashboardShell";
+import CartPanel from "@/components/commerce/CartPanel";
 
-import CartPanel from
-  "@/components/commerce/CartPanel";
+import QuickSuggestions from "@/components/QuickSuggestions";
+import LanguageSelector from "@/components/LanguageSelector";
+import SmartRecommendations from "@/components/SmartRecommendations";
+import GroupOrder from "@/components/GroupOrder";
+
+import { getLanguage, type LanguageId } from "@/lib/languages";
 
 import ChatMessage from "./ChatMessage";
-
 import ChatInput from "./ChatInput";
+
+// ==========================================
+// DEFAULT SUGGESTIONS
+// ==========================================
 
 const suggestions = [
   {
@@ -59,38 +59,52 @@ const suggestions = [
   },
 ];
 
-export default function GenieChat({
-  token,
-}: {
-  token: string;
-}) {
+// ==========================================
+// GENIE CHAT COMPONENT
+// ==========================================
 
+export default function GenieChat({ token }: { token: string }) {
   const { user } = useAuth();
 
   const { count, refresh } = useCart();
 
+  // ========================================
+  // STATE
+  // ========================================
+
   const [cartOpen, setCartOpen] = useState(false);
+
+  const [language, setLanguage] = useState<LanguageId>("en");
+
+  const [showGroupOrder, setShowGroupOrder] = useState(false);
+
+  const selectedLanguage = getLanguage(language);
 
   const bottomRef = useRef<HTMLDivElement>(null);
 
+  const pendingSent = useRef(false);
+
+  // ========================================
+  // AI CHAT TRANSPORT
+  // ========================================
+
   const transport = useMemo(
-    () => new DefaultChatTransport({
-      api: "/api/chat",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    }),
-    [token]
+    () =>
+      new DefaultChatTransport({
+        api: "/api/chat",
+
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }),
+    [token],
   );
 
-  const {
-    messages,
-    sendMessage,
-    setMessages,
-    status,
-    error,
-    stop,
-  } = useChat({
+  // ========================================
+  // AI SDK CHAT HOOK
+  // ========================================
+
+  const { messages, sendMessage, setMessages, status, error, stop } = useChat({
     transport,
 
     onFinish: () => {
@@ -98,166 +112,257 @@ export default function GenieChat({
     },
   });
 
-  const busy =
-    status === "submitted" ||
-    status === "streaming";
+  const isBusy = status === "submitted" || status === "streaming";
 
-  const pendingSent = useRef(false);
+  // ========================================
+  // SEND MESSAGE WITH LANGUAGE PREFERENCE
+  // ========================================
+
+  const sendGeniePrompt = useCallback(
+    async (prompt: string) => {
+      if (!prompt.trim() || isBusy) {
+        return;
+      }
+
+      await sendMessage(
+        {
+          text: prompt.trim(),
+        },
+        {
+          body: {
+            language,
+          },
+        },
+      );
+    },
+    [sendMessage, language, isBusy],
+  );
+
+  // ========================================
+  // HANDLE PENDING PROMPT
+  // ========================================
 
   useEffect(() => {
-
-    if (pendingSent.current) return;
+    if (pendingSent.current || isBusy) {
+      return;
+    }
 
     pendingSent.current = true;
 
-    const pending = sessionStorage.getItem(
-      "twiggy_pending_prompt"
-    );
+    const pending = sessionStorage.getItem("twiggy_pending_prompt");
 
-    if (pending) {
+    if (pending?.trim()) {
+      sessionStorage.removeItem("twiggy_pending_prompt");
 
-      sessionStorage.removeItem(
-        "twiggy_pending_prompt"
-      );
-
-      void sendMessage({ text: pending });
+      void sendGeniePrompt(pending);
     }
+  }, [sendGeniePrompt, isBusy]);
 
-  }, [sendMessage]);
+  // ========================================
+  // AUTO SCROLL
+  // ========================================
 
   useEffect(() => {
-
     bottomRef.current?.scrollIntoView({
-      behavior: busy ? "auto" : "smooth",
+      behavior: isBusy ? "auto" : "smooth",
     });
+  }, [messages, isBusy]);
 
-  }, [messages, busy]);
+  // ========================================
+  // NORMAL CHAT INPUT HANDLER
+  // ========================================
 
   function send(text: string) {
-
-    if (!busy && text.trim()) {
-      void sendMessage({ text: text.trim() });
-    }
+    void sendGeniePrompt(text);
   }
+
+  // ========================================
+  // RESET CHAT
+  // ========================================
 
   function reset() {
-
-    if (busy) return;
+    if (isBusy) return;
 
     setMessages([]);
+    setShowGroupOrder(false);
   }
 
+  // ========================================
+  // RENDER
+  // ========================================
+
   return (
-
-    <DashboardShell
-      rightPanel={<CartPanel />}
-      onNewChat={reset}
-    >
-
+    <DashboardShell rightPanel={<CartPanel />} onNewChat={reset}>
       <div className="flex h-[calc(100dvh-145px)] flex-col lg:h-[calc(100dvh-72px)]">
+        {/* =================================
+            CHAT HEADER
+        ================================= */}
 
-        <header className="flex items-center justify-between gap-3 border-b border-border bg-surface px-5 py-4">
-
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-4 sm:px-5">
           <div className="flex items-center gap-3">
-
             <div className="rounded-2xl bg-[#182c23] p-3 text-white">
               <Sparkles size={22} />
             </div>
 
             <div>
-
-              <h1 className="font-black">
-                Genie AI
-              </h1>
+              <h1 className="font-black text-foreground">Genie AI</h1>
 
               <p className="mt-1 text-xs text-muted">
                 Your personalised food assistant
               </p>
-
             </div>
-
           </div>
 
-          <button
-            onClick={() => setCartOpen(true)}
-            className="btn-secondary !p-3 xl:hidden"
-          >
-            <ShoppingBag size={19} />
-            {count}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* LANGUAGE SELECTOR */}
 
-          <button
-            onClick={reset}
-            disabled={busy}
-            className="hidden rounded-xl border border-border px-3 py-2 text-xs sm:block lg:hidden"
-          >
-            New chat
-          </button>
+            <LanguageSelector value={language} onChange={setLanguage} />
 
+            {/* MOBILE CART BUTTON */}
+
+            <button
+              type="button"
+              aria-label="Open shopping cart"
+              onClick={() => setCartOpen(true)}
+              className="btn-secondary !p-3 xl:hidden"
+            >
+              <ShoppingBag size={19} />
+              {count}
+            </button>
+
+            {/* NEW CHAT BUTTON */}
+
+            <button
+              type="button"
+              onClick={reset}
+              disabled={isBusy}
+              className="hidden rounded-xl border border-border px-3 py-2 text-xs transition hover:bg-background disabled:opacity-50 sm:block lg:hidden"
+            >
+              New chat
+            </button>
+          </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-7">
+        {/* =================================
+            MESSAGE AREA
+        ================================= */}
 
+        <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-7">
           <div className="mx-auto max-w-3xl space-y-6">
+            {/* =============================
+                EMPTY CHAT SCREEN
+            ============================= */}
 
             {messages.length === 0 && (
+              <div className="animate-enter space-y-8 pb-8 pt-8 sm:pt-12">
+                {/* WELCOME SECTION */}
 
-              <div className="animate-enter py-12 text-center">
+                <div className="text-center">
+                  <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-[32px] bg-orange-500/10 text-primary">
+                    <Sparkles size={44} />
+                  </div>
 
-                <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-[32px] bg-orange-500/10 text-primary">
+                  <p className="mt-7 text-sm font-semibold text-primary">
+                    Hello, {user?.name.split(" ")[0] ?? "foodie"}!
+                  </p>
 
-                  <Sparkles size={44} />
+                  <h2 className="mt-3 text-4xl font-black tracking-tight text-foreground sm:text-5xl">
+                    What are you craving?
+                  </h2>
 
+                  <p className="mx-auto mt-4 max-w-md text-sm leading-7 text-muted">
+                    Discover delicious food that fits your preferences. Tell me
+                    what you would like to eat today.
+                  </p>
+
+                  <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs text-muted">
+                    <span className="h-2 w-2 rounded-full bg-green-500" />
+                    Language:{" "}
+                    {String(selectedLanguage?.id ?? language).toUpperCase()}
+                  </div>
                 </div>
 
-                <p className="mt-7 text-sm font-semibold text-primary">
-                  Hello, {user?.name.split(" ")[0] ?? "foodie"}!
-                </p>
+                {/* =========================
+                    EXISTING SUGGESTIONS
+                ========================= */}
 
-                <h2 className="mt-3 text-4xl font-black tracking-tight sm:text-5xl">
-                  What are you craving?
-                </h2>
-
-                <p className="mx-auto mt-4 max-w-md text-sm leading-7 text-muted">
-                  Discover delicious food that fits your
-                  preferences. Tell me what you would like
-                  to eat today.
-                </p>
-
-                <div className="mt-10 grid gap-4 text-left sm:grid-cols-2">
-
-                  {suggestions.map(item => (
-
+                <div className="grid gap-4 text-left sm:grid-cols-2">
+                  {suggestions.map((item) => (
                     <button
+                      type="button"
                       key={item.title}
-                      onClick={() => send(item.prompt)}
-                      className="surface-card group p-5 text-left hover:-translate-y-1 hover:border-primary"
+                      disabled={isBusy}
+                      onClick={() => void sendGeniePrompt(item.prompt)}
+                      className="surface-card group p-5 text-left transition hover:-translate-y-1 hover:border-primary disabled:cursor-not-allowed disabled:opacity-50"
                     >
-
                       <div className="inline-flex rounded-xl bg-orange-500/10 p-3 text-primary">
                         <item.icon size={21} />
                       </div>
 
-                      <h3 className="mt-4 font-bold">
+                      <h3 className="mt-4 font-bold text-foreground">
                         {item.title}
                       </h3>
 
                       <p className="mt-2 text-xs leading-5 text-muted">
                         {item.prompt}
                       </p>
-
                     </button>
-
                   ))}
-
                 </div>
 
-              </div>
+                {/* =========================
+                    SMART RECOMMENDATIONS
+                ========================= */}
 
+                <div className="mx-auto w-full max-w-3xl space-y-5">
+                  <SmartRecommendations onSelect={sendGeniePrompt} />
+
+                  {/* QUICK SUGGESTIONS */}
+
+                  <QuickSuggestions
+                    onSelect={sendGeniePrompt}
+                    disabled={isBusy}
+                  />
+
+                  {/* GROUP MEAL PLANNER */}
+
+                  <div className="space-y-4">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => setShowGroupOrder((value) => !value)}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-medium text-foreground transition hover:border-primary hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {showGroupOrder ? <X size={18} /> : <Users size={18} />}
+
+                      {showGroupOrder
+                        ? "Close group planner"
+                        : "Plan a group meal"}
+                    </button>
+
+                    {showGroupOrder && (
+                      <div className="animate-enter">
+                        <GroupOrder
+                          onSubmit={(prompt) => {
+                            if (isBusy) return;
+
+                            setShowGroupOrder(false);
+
+                            void sendGeniePrompt(prompt);
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
             )}
 
-            {messages.map(message => (
+            {/* =============================
+                CHAT MESSAGES
+            ============================= */}
 
+            {messages.map((message) => (
               <ChatMessage
                 key={message.id}
                 message={message}
@@ -265,68 +370,72 @@ export default function GenieChat({
                 onOrderPlaced={() => {
                   void refresh();
                 }}
+                 locale={selectedLanguage.locale}
               />
-
             ))}
 
-            {busy && (
+            {/* =============================
+                LOADING INDICATOR
+            ============================= */}
 
-              <div className="flex items-center gap-3 text-sm text-muted">
-
-                <Loader2
-                  size={18}
-                  className="animate-spin text-primary"
-                />
-
+            {isBusy && (
+              <div
+                role="status"
+                className="flex items-center gap-3 text-sm text-muted"
+              >
+                <Loader2 size={18} className="animate-spin text-primary" />
                 Genie is working on your request...
-
               </div>
-
             )}
 
-            {error && (
+            {/* =============================
+                ERROR MESSAGE
+            ============================= */}
 
+            {error && (
               <div
                 role="alert"
-                className="rounded-2xl border border-red-200 bg-red-500/10 p-4 text-sm text-red-600"
+                className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-600 dark:text-red-400"
               >
-                {error.message}
-              </div>
+                <p className="font-semibold">Something went wrong</p>
 
+                <p className="mt-1">{error.message}</p>
+              </div>
             )}
 
             <div ref={bottomRef} />
-
           </div>
-
         </div>
 
+        {/* =================================
+            CHAT INPUT
+        ================================= */}
+
         <footer className="border-t border-border bg-background p-4">
-
           <div className="mx-auto max-w-3xl">
-
             <ChatInput
               onSend={send}
               onStop={() => void stop()}
-              busy={busy}
+              busy={isBusy}
+              locale={selectedLanguage.locale}
             />
 
             <p className="mt-3 text-center text-[11px] text-muted">
-              AI can make mistakes. Review meal details
-              and allergen information before confirming.
+              AI can make mistakes. Review meal details and allergen information
+              before confirming.
             </p>
-
           </div>
-
         </footer>
-
       </div>
 
+      {/* ===================================
+          MOBILE CART DRAWER
+      =================================== */}
+
       {cartOpen && (
-
         <div className="fixed inset-0 z-[60] flex justify-end xl:hidden">
-
           <button
+            type="button"
             aria-label="Close cart overlay"
             className="absolute inset-0 bg-black/40"
             onClick={() => setCartOpen(false)}
@@ -334,30 +443,25 @@ export default function GenieChat({
 
           <section
             role="dialog"
+            aria-modal="true"
             aria-label="Shopping cart"
             className="relative h-full w-full max-w-sm overflow-y-auto bg-surface shadow-2xl"
           >
-
             <div className="flex justify-end p-3">
-
               <button
+                type="button"
                 aria-label="Close cart"
                 onClick={() => setCartOpen(false)}
-                className="rounded-xl border border-border p-2"
+                className="rounded-xl border border-border p-2 text-foreground"
               >
                 <X size={20} />
               </button>
-
             </div>
 
             <CartPanel />
-
           </section>
-
         </div>
-
       )}
-
     </DashboardShell>
   );
 }
