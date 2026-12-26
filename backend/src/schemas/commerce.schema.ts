@@ -2,11 +2,23 @@
 import { z } from "zod";
 import { DIETS } from "../models/User.js";
 
+// ======================================
+// RESTAURANT ID SCHEMA
+// ======================================
+
 export const restaurantIdSchema =
   z.string().regex(/^R\d{3}$/);
 
+// ======================================
+// DISH ID SCHEMA
+// ======================================
+
 export const dishIdSchema =
   z.string().regex(/^D\d{4}$/);
+
+// ======================================
+// OPTIONAL POSITIVE NUMBER
+// ======================================
 
 const optionalNumber = z.coerce.number()
   .finite()
@@ -18,11 +30,19 @@ const optionalNumber = z.coerce.number()
 // ======================================
 
 export const foodFiltersSchema = z.object({
-  cuisine: z.string().trim().max(100).optional(),
 
-  query: z.string().trim().max(100).optional(),
+  cuisine: z.string()
+    .trim()
+    .max(100)
+    .optional(),
 
-  diet: z.enum(DIETS).optional(),
+  query: z.string()
+    .trim()
+    .max(100)
+    .optional(),
+
+  diet: z.enum(DIETS)
+    .optional(),
 
   allergens: z.array(
     z.string().trim().min(1).max(50)
@@ -31,18 +51,29 @@ export const foodFiltersSchema = z.object({
   maxPrice: optionalNumber,
 
   minRating: z.coerce.number()
-    .min(0).max(5).optional(),
+    .min(0)
+    .max(5)
+    .optional(),
 
   minSpice: z.coerce.number()
-    .int().min(1).max(5).optional(),
+    .int()
+    .min(0)
+    .max(5)
+    .optional(),
 
   maxSpice: z.coerce.number()
-    .int().min(1).max(5).optional(),
+    .int()
+    .min(0)
+    .max(5)
+    .optional(),
 
   maxEtaMinutes: optionalNumber,
 
   limit: z.coerce.number()
-    .int().min(1).max(120).default(20)
+    .int()
+    .min(1)
+    .max(120)
+    .default(20)
 
 }).strict().refine(
   data =>
@@ -59,18 +90,27 @@ export const foodFiltersSchema = z.object({
 // ======================================
 
 export const addToCartSchema = z.object({
+
   dishId: dishIdSchema,
 
   quantity: z.number()
-    .int().min(1).max(100).default(1),
+    .int()
+    .min(1)
+    .max(100)
+    .default(1),
 
   budgetLimit: z.number()
-    .finite().positive().optional(),
+    .finite()
+    .positive()
+    .optional(),
 
   maxEtaMinutes: z.number()
-    .finite().positive().optional(),
+    .finite()
+    .positive()
+    .optional(),
 
-  requestedDiet: z.enum(DIETS).optional(),
+  requestedDiet: z.enum(DIETS)
+    .optional(),
 
   additionalAllergens: z.array(
     z.string().trim().min(1).max(50)
@@ -83,8 +123,12 @@ export const addToCartSchema = z.object({
 // ======================================
 
 export const updateQuantitySchema = z.object({
+
   quantity: z.number()
-    .int().min(0).max(100)
+    .int()
+    .min(0)
+    .max(100)
+
 }).strict();
 
 // ======================================
@@ -92,7 +136,9 @@ export const updateQuantitySchema = z.object({
 // ======================================
 
 export const placeOrderSchema = z.object({
-  confirmationId: z.string().uuid(),
+
+  confirmationId: z.string()
+    .uuid(),
 
   extraConfirmation: z.boolean()
     .default(false)
@@ -107,25 +153,13 @@ export const orderIdSchema =
   z.string().uuid();
 
 // ======================================
-// EXISTING TYPES
-// ======================================
-
-export type FoodFilters =
-  z.infer<typeof foodFiltersSchema>;
-
-export type AddToCartInput =
-  z.infer<typeof addToCartSchema>;
-
-export type PlaceOrderInput =
-  z.infer<typeof placeOrderSchema>;
-
-// ======================================
 // FIRST APPROVAL SCHEMA
 // ======================================
 
 export const firstApprovalSchema = z.object({
 
-  confirmationId: z.string().uuid(),
+  confirmationId: z.string()
+    .uuid(),
 
   approved: z.literal(true)
 
@@ -137,7 +171,8 @@ export const firstApprovalSchema = z.object({
 
 export const extraApprovalSchema = z.object({
 
-  confirmationId: z.string().uuid(),
+  confirmationId: z.string()
+    .uuid(),
 
   approvalChallenge: z.string()
     .regex(/^[a-f0-9]{64}$/),
@@ -147,8 +182,17 @@ export const extraApprovalSchema = z.object({
 }).strict();
 
 // ======================================
-// APPROVAL INPUT TYPES
+// TYPE EXPORTS
 // ======================================
+
+export type FoodFilters =
+  z.infer<typeof foodFiltersSchema>;
+
+export type AddToCartInput =
+  z.infer<typeof addToCartSchema>;
+
+export type PlaceOrderInput =
+  z.infer<typeof placeOrderSchema>;
 
 export type FirstApprovalInput =
   z.infer<typeof firstApprovalSchema>;

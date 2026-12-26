@@ -7,25 +7,45 @@ import mongoose from "mongoose";
 
 import { env } from "./config/env.js";
 
+// ======================================
+// REST API ROUTERS
+// ======================================
+
 import authRoutes from "./routes/auth.routes.js";
 import evalRoutes from "./routes/eval.routes.js";
 import restaurantRoutes from "./routes/restaurant.routes.js";
 import cartRoutes from "./routes/cart.routes.js";
 import orderRoutes from "./routes/order.routes.js";
 
-// MCP Router
+import groupOrderRouter from
+  "./routes/group-order.routes.js";
+
+// ======================================
+// MCP ROUTER
+// ======================================
+
 import mcpRouter from "./mcp/transport.js";
 
-// Security Middleware
+// ======================================
+// SECURITY MIDDLEWARE
+// ======================================
+
 import {
   securityMiddleware
 } from "./middleware/security.middleware.js";
 
-// Error Middleware
+// ======================================
+// ERROR MIDDLEWARE
+// ======================================
+
 import {
   notFoundHandler,
   errorHandler,
 } from "./middleware/error.middleware.js";
+
+// ======================================
+// INITIALIZE EXPRESS APPLICATION
+// ======================================
 
 const app = express();
 
@@ -174,11 +194,24 @@ app.use("/api/cart", cartRoutes);
 app.use("/api/orders", orderRoutes);
 
 // ======================================
+// SHARED GROUP ORDER API
+// ======================================
+
+app.use(
+  "/api/groups",
+  groupOrderRouter
+);
+
+// ======================================
 // ERROR HANDLING
 // ======================================
 
 app.use(notFoundHandler);
 
 app.use(errorHandler);
+
+// ======================================
+// EXPORT APPLICATION
+// ======================================
 
 export default app;
