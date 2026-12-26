@@ -15,61 +15,89 @@ import {
   closeMcpClient
 } from "@/lib/ai/mcp-client";
 
+// ======================================
+// CHECKOUT VALIDATION SCHEMA
+// ======================================
+
 const checkoutSchema = z.discriminatedUnion(
   "action",
   [
+    // FIRST APPROVAL
+
     z.object({
 
       action: z.literal("approve"),
 
       confirmationId:
-        z.string().min(1).max(200),
+        z.string().uuid(),
 
       confirmed: z.literal(true)
-    }),
+
+    }).strict(),
+
+    // HIGH-VALUE APPROVAL
 
     z.object({
 
       action: z.literal("approve-extra"),
 
       confirmationId:
-        z.string().min(1).max(200),
+        z.string().uuid(),
 
       approvalChallenge:
-        z.string().min(1).max(500),
+        z.string().regex(/^[a-f0-9]{64}$/),
 
       confirmed: z.literal(true)
-    }),
+
+    }).strict(),
+
+    // FINAL ORDER PLACEMENT
 
     z.object({
 
       action: z.literal("place"),
 
       confirmationId:
-        z.string().min(1).max(200),
+        z.string().uuid(),
 
       confirmed: z.literal(true)
-    }),
+
+    }).strict(),
+
+    // ORDER CANCELLATION
 
     z.object({
 
       action: z.literal("cancel"),
 
       orderId:
-        z.string().min(1).max(100),
+        z.string().uuid(),
 
       confirmed: z.literal(true)
-    })
+
+    }).strict()
   ]
 );
 
+// ======================================
+// RUNTIME CONFIGURATION
+// ======================================
+
 export const runtime = "nodejs";
+
+// ======================================
+// CHECKOUT API HANDLER
+// ======================================
 
 export async function POST(
   request: Request
 ) {
 
   try {
+
+    // ======================================
+    // ORIGIN VALIDATION
+    // ======================================
 
     const origin =
       request.headers.get("origin");
@@ -81,6 +109,7 @@ export async function POST(
 
       return Response.json(
         {
+          success: false,
           error: "Invalid request origin"
         },
         {
@@ -89,18 +118,51 @@ export async function POST(
       );
     }
 
+    // ======================================
+    // AUTHENTICATION
+    // ======================================
+
     const { token } =
       await authenticateAIRequest(request);
 
-    const parsed = checkoutSchema.safeParse(
-      await request.json()
-    );
+    // ======================================
+    // PARSE REQUEST BODY
+    // ======================================
+
+    let body: unknown;
+
+    try {
+
+      body = await request.json();
+
+    } catch {
+
+      return Response.json(
+        {
+          success: false,
+          error: "Invalid JSON request"
+        },
+        {
+          status: 400
+        }
+      );
+    }
+
+    // ======================================
+    // VALIDATE CHECKOUT REQUEST
+    // ======================================
+
+    const parsed =
+      checkoutSchema.safeParse(body);
 
     if (!parsed.success) {
 
       return Response.json(
         {
-          error: "Explicit confirmation is required"
+          success: false,
+
+          error:
+            "Invalid checkout request or explicit confirmation is missing"
         },
         {
           status: 400
@@ -110,7 +172,10 @@ export async function POST(
 
     const input = parsed.data;
 
-    // FIRST APPROVAL
+    // ======================================
+    // FIRST ORDER APPROVAL
+    // POST /api/orders/approve
+    // ======================================
 
     if (input.action === "approve") {
 
@@ -125,7 +190,10 @@ export async function POST(
             confirmationId:
               input.confirmationId,
 
-            confirmed: true
+            // Backend expects approved,
+            // not confirmed.
+
+            approved: true
           })
         }
       );
@@ -133,7 +201,10 @@ export async function POST(
       return Response.json(result);
     }
 
-    // HIGH VALUE APPROVAL
+    // ======================================
+    // HIGH-VALUE ORDER APPROVAL
+    // POST /api/orders/approve-extra
+    // ======================================
 
     if (input.action === "approve-extra") {
 
@@ -151,7 +222,10 @@ export async function POST(
             approvalChallenge:
               input.approvalChallenge,
 
-            confirmed: true
+            // Backend expects approved,
+            // not confirmed.
+
+            approved: true
           })
         }
       );
@@ -159,31 +233,47 @@ export async function POST(
       return Response.json(result);
     }
 
-    // FINAL PLACEMENT OR CANCELLATION
+    // ======================================
+    // CREATE AUTHENTICATED MCP CLIENT
+    // ======================================
 
     const client =
       await createTwiggyMcpClient(token);
 
     try {
 
+      // ======================================
+      // FINAL PLACEMENT OR CANCELLATION
+      // ======================================
+
       const result = await client.callTool(
+
         input.action === "place"
+
           ? {
               name: "place_order",
 
               arguments: {
+
                 confirmationId:
                   input.confirmationId
               }
             }
+
           : {
               name: "cancel_order",
 
               arguments: {
-                orderId: input.orderId
+
+                orderId:
+                  input.orderId
               }
             }
       );
+
+      // ======================================
+      // NORMALIZE MCP RESPONSE
+      // ======================================
 
       const payload =
         result.structuredContent ??
@@ -203,15 +293,22 @@ export async function POST(
 
     } finally {
 
+      // Always close MCP connection
+
       await closeMcpClient(client);
     }
 
   } catch (error) {
 
+    // ======================================
+    // BACKEND ERROR HANDLING
+    // ======================================
+
     if (error instanceof BackendError) {
 
       return Response.json(
         {
+          success: false,
           error: error.message
         },
         {
@@ -220,9 +317,20 @@ export async function POST(
       );
     }
 
+    // ======================================
+    // UNEXPECTED ERROR HANDLING
+    // ======================================
+
+    console.error(
+      "[Checkout] Unexpected checkout error"
+    );
+
     return Response.json(
       {
-        error: "Checkout could not be completed"
+        success: false,
+
+        error:
+          "Checkout could not be completed"
       },
       {
         status: 500
