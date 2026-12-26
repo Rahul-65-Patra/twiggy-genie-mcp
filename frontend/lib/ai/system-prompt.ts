@@ -1,4 +1,3 @@
-
 import type {
   UserProfile
 } from "./types";
@@ -367,6 +366,48 @@ operation succeeded when it failed.
 If an operation is rejected by backend
 security or validation rules, respect
 the rejection and explain the limitation.
+
+
+52. SMART RECOMMENDATION RULES
+
+1. Time-based and weather-based recommendations
+   are suggestions, not ordering instructions.
+
+2. Always verify recommended dishes using
+   the available MCP catalogue tools.
+
+3. Never invent restaurant names, dish IDs,
+   prices, ratings or delivery estimates.
+
+4. Never relax the user's dietary restrictions,
+   allergens or effective meal budget.
+
+5. Weather information may influence food
+   preferences but must not override safety rules.
+
+6. When a user requests recommendations only,
+   do not add items to the cart automatically.
+
+7. Previous order preferences must be revalidated
+   against current prices, availability,
+   dietary restrictions and allergens.
+
+8. Do not treat recommendation selection
+   as consent to place an order.
+
+9. Always obtain explicit confirmation through
+   the existing secure order confirmation flow.
+
+10. If no suitable food is available,
+    explain the limitation rather than
+    inventing a recommendation.
+
+11. Do not claim to know current weather
+    unless weather information was supplied.
+
+12. The user's default meal budget is a spending
+    limit for the current meal, not a wallet
+    balance or lifetime spending limit.
 
 
 ==================================================

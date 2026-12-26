@@ -27,6 +27,7 @@ import {
 
 import {
   BackendError,
+  backendRequest,
 } from "@/lib/ai/backend-client";
 
 import {
@@ -50,6 +51,11 @@ import {
   getLanguage,
   type LanguageId,
 } from "@/lib/languages";
+
+import {
+  parsePreferenceMemory,
+  buildPreferenceContext,
+} from "@/lib/ai/preference-memory";
 
 export const runtime = "nodejs";
 
@@ -113,7 +119,41 @@ export async function POST(
     } = await authenticateAIRequest(request);
 
     // ======================================
-    // 2. VALIDATE REQUEST SIZE
+    // 2. LOAD USER PREFERENCE MEMORY
+    // ======================================
+
+    let preferenceContext =
+      buildPreferenceContext(null);
+
+    try {
+      const preferenceResponse =
+        await backendRequest(
+          "/api/orders/preferences",
+          token,
+          {
+            method: "GET",
+          }
+        );
+
+      const memory =
+        parsePreferenceMemory(
+          preferenceResponse
+        );
+
+      preferenceContext =
+        buildPreferenceContext(memory);
+
+    } catch {
+      // Personalization is optional.
+      // Chat must still work if
+      // preference retrieval fails.
+
+      preferenceContext =
+        buildPreferenceContext(null);
+    }
+
+    // ======================================
+    // 3. VALIDATE REQUEST SIZE
     // ======================================
 
     const rawBody = await request.text();
@@ -133,7 +173,7 @@ export async function POST(
     }
 
     // ======================================
-    // 3. PARSE JSON REQUEST
+    // 4. PARSE JSON REQUEST
     // ======================================
 
     let body: unknown;
@@ -152,7 +192,7 @@ export async function POST(
     }
 
     // ======================================
-    // 4. VALIDATE REQUEST OBJECT
+    // 5. VALIDATE REQUEST OBJECT
     // ======================================
 
     if (
@@ -174,7 +214,7 @@ export async function POST(
       body as Record<string, unknown>;
 
     // ======================================
-    // 5. VALIDATE LANGUAGE PREFERENCE
+    // 6. VALIDATE LANGUAGE PREFERENCE
     // ======================================
 
     const language: LanguageId =
@@ -186,7 +226,7 @@ export async function POST(
       getLanguage(language).instruction;
 
     // ======================================
-    // 6. VALIDATE CHAT MESSAGES
+    // 7. VALIDATE CHAT MESSAGES
     // ======================================
 
     let messages: UIMessage[];
@@ -207,13 +247,13 @@ export async function POST(
     }
 
     // ======================================
-    // 7. LOAD AI CONFIGURATION
+    // 8. LOAD AI CONFIGURATION
     // ======================================
 
     const config = getAIConfig();
 
     // ======================================
-    // 8. INITIALIZE GOOGLE GEMINI
+    // 9. INITIALIZE GOOGLE GEMINI
     // ======================================
 
     const google = createGoogleGenerativeAI({
@@ -222,14 +262,14 @@ export async function POST(
     });
 
     // ======================================
-    // 9. CONNECT AUTHENTICATED MCP CLIENT
+    // 10. CONNECT AUTHENTICATED MCP CLIENT
     // ======================================
 
     mcpClient =
       await createTwiggyMcpClient(token);
 
     // ======================================
-    // 10. LOAD AI TOOLS
+    // 11. LOAD AI TOOLS
     // ======================================
 
     const tools = await createGenieTools(
@@ -238,14 +278,14 @@ export async function POST(
     );
 
     // ======================================
-    // 11. BUILD EXISTING SYSTEM PROMPT
+    // 12. BUILD EXISTING SYSTEM PROMPT
     // ======================================
 
     const systemPrompt =
       buildSystemPrompt(profile);
 
     // ======================================
-    // 12. ADD LANGUAGE INSTRUCTIONS
+    // 13. ADD LANGUAGE INSTRUCTIONS
     // ======================================
 
     const multilingualSystemPrompt = `
@@ -271,13 +311,19 @@ explanations, recommendations and responses.
 `;
 
     // ======================================
-    // 13. START STREAMING AI RESPONSE
+    // 14. START STREAMING AI RESPONSE
     // ======================================
 
     const result = streamText({
       model: google(config.GEMINI_MODEL),
 
-      system: multilingualSystemPrompt,
+      // Existing multilingual prompt
+      // combined with personalized memory.
+
+      system: [
+        multilingualSystemPrompt,
+        preferenceContext,
+      ].join("\n\n"),
 
       messages:
         await convertToModelMessages(messages),
@@ -357,7 +403,7 @@ explanations, recommendations and responses.
     });
 
     // ======================================
-    // 14. RETURN STREAMING RESPONSE
+    // 15. RETURN STREAMING RESPONSE
     // ======================================
 
     return result.toUIMessageStreamResponse({
@@ -367,7 +413,7 @@ explanations, recommendations and responses.
 
   } catch (error) {
     // ======================================
-    // 15. ERROR HANDLING
+    // 16. ERROR HANDLING
     // ======================================
 
     await cleanup();

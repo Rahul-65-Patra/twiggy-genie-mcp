@@ -26,6 +26,7 @@ import QuickSuggestions from "@/components/QuickSuggestions";
 import LanguageSelector from "@/components/LanguageSelector";
 import SmartRecommendations from "@/components/SmartRecommendations";
 import GroupOrder from "@/components/GroupOrder";
+import PreferenceMemory from "@/components/genie/PreferenceMemory";
 
 import { getLanguage, type LanguageId } from "@/lib/languages";
 
@@ -77,6 +78,8 @@ export default function GenieChat({ token }: { token: string }) {
   const [language, setLanguage] = useState<LanguageId>("en");
 
   const [showGroupOrder, setShowGroupOrder] = useState(false);
+
+  const [preferenceRefreshKey, setPreferenceRefreshKey] = useState(0);
 
   const selectedLanguage = getLanguage(language);
 
@@ -185,6 +188,7 @@ export default function GenieChat({ token }: { token: string }) {
 
     setMessages([]);
     setShowGroupOrder(false);
+    setPreferenceRefreshKey(previous => previous + 1);
   }
 
   // ========================================
@@ -315,7 +319,10 @@ export default function GenieChat({ token }: { token: string }) {
                 ========================= */}
 
                 <div className="mx-auto w-full max-w-3xl space-y-5">
-                  <SmartRecommendations onSelect={sendGeniePrompt} />
+                  <SmartRecommendations
+  onSelect={sendGeniePrompt}
+  disabled={isBusy}
+/>
 
                   {/* QUICK SUGGESTIONS */}
 
@@ -323,6 +330,19 @@ export default function GenieChat({ token }: { token: string }) {
                     onSelect={sendGeniePrompt}
                     disabled={isBusy}
                   />
+
+                  {/* PERSONALIZED PREFERENCE MEMORY */}
+
+                  <div className="mt-6 w-full">
+                    <PreferenceMemory
+                      token={token}
+                      disabled={isBusy}
+                      refreshKey={preferenceRefreshKey}
+                      onSelect={(prompt) => {
+                        void sendGeniePrompt(prompt);
+                      }}
+                    />
+                  </div>
 
                   {/* GROUP MEAL PLANNER */}
 
