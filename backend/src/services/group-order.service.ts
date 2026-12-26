@@ -611,6 +611,16 @@ export async function prepareGroupCheckout(
     );
   }
 
+  // Reject malformed dish IDs before checkout validation.
+  for (const item of items) {
+    if (
+      typeof item.dishId !== "string" ||
+      item.dishId.trim().length === 0
+    ) {
+      throw new ApiError(422, "Invalid dish ID in group selection");
+    }
+  }
+
   // Revalidate each participant.
 
   for (
@@ -650,7 +660,12 @@ export async function prepareGroupCheckout(
       combined.set(
         item.dishId,
         {
-          ...item
+          addedBy: item.addedBy,
+          dishId: item.dishId,
+          restaurantId: item.restaurantId,
+          name: item.name,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice
         }
       );
     }
