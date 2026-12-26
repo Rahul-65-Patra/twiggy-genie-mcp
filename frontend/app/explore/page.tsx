@@ -119,21 +119,18 @@ export default function ExplorePage() {
 
         <div className="mt-8 flex flex-col gap-4 sm:flex-row">
 
-          <div className="relative flex-1">
+         <div className="relative w-full">
+  <Search
+    className="pointer-events-none absolute left-4 top-1/3 h-5 w-5 -translate-y-1/2 text-muted"
+    aria-hidden="true"
+  />
 
-            <Search
-              size={20}
-              className="absolute left-4 top-3.5 text-muted"
-            />
-
-            <input
-              className="input-field pl-12"
-              placeholder="Search restaurants or cuisines..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
-
-          </div>
+  <input
+    type="search"
+    placeholder="Search restaurants or cuisines..."
+    className="h-12 w-full rounded-2xl border bg-white pl-12 pr-4 text-sm outline-none transition focus:border-primary"
+  />
+</div>
 
           <label className="flex items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-sm">
 

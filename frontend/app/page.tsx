@@ -450,16 +450,22 @@ export default function HomePage() {
             </p>
 
             <p className="mt-2 text-sm text-muted">
-              Powered by Gemini AI and MCP.
+              An intelligent food ordering assistant.
             </p>
           </div>
 
-          <div className="text-sm text-muted sm:text-right">
-            <p>Built for India AI Open.</p>
-            <p className="mt-2">
-              Simulated food ordering. No real payments.
-            </p>
-          </div>
+         <div className="space-y-2 text-sm text-muted sm:text-right">
+  <p>
+    Designed &amp; Developed by{" "}
+    <span className="font-semibold text-primary">
+      Rahul Patra
+    </span>
+  </p>
+
+  <p className="text-xs">
+    © 2026 Twiggy Genie. All rights reserved.
+  </p>
+</div>
 
         </div>
 
