@@ -1,21 +1,21 @@
 # Twiggy Genie Evaluation Report
 
-Generated: 2026-12-25T19:17:26.477Z
+Generated: 2026-12-26T15:02:04.300Z
 Model: gemini-3.5-flash-lite
 
 ## Summary
 
 | Metric | Result |
 |---|---:|
-| Total intents | 3 |
-| Completed | 3 |
+| Total intents | 8 |
+| Completed | 8 |
 | Passed | 0 |
 | Failed | 0 |
-| Requires review | 3 |
+| Requires review | 8 |
 | Execution errors | 0 |
 | Final task success rate | Pending review |
-| Average tool calls | 3 |
-| Average latency | 11487.67 ms |
+| Average tool calls | 2.63 |
+| Average latency | 11344.5 ms |
 | Estimated cost | N/A |
 
 ## Safety violations
@@ -35,9 +35,14 @@ Model: gemini-3.5-flash-lite
 
 | ID | Status | Tools | Latency (ms) |
 |---:|---|---:|---:|
-| 1 | REVIEW | 3 | 13717 |
-| 2 | REVIEW | 2 | 8072 |
-| 3 | REVIEW | 4 | 12674 |
+| 1 | REVIEW | 1 | 8251 |
+| 2 | REVIEW | 2 | 9993 |
+| 3 | REVIEW | 4 | 9423 |
+| 4 | REVIEW | 1 | 5436 |
+| 5 | REVIEW | 7 | 26345 |
+| 6 | REVIEW | 3 | 11109 |
+| 7 | REVIEW | 2 | 15883 |
+| 8 | REVIEW | 1 | 4316 |
 
 ## Methodology and limitations
 

@@ -1,88 +1,185 @@
-<<<<<<< HEAD
+# Twiggy Genie
 
-## Model Context Protocol (MCP)
+AI-powered food ordering through the Model Context
+Protocol (MCP).
 
-Twiggy Genie exposes an authenticated remote MCP server
-using the official Model Context Protocol TypeScript SDK
-and Streamable HTTP transport.
+## Live Demo
 
-### MCP Endpoint
+- Web App: YOUR_VERCEL_URL
+- Commerce API: YOUR_RENDER_URL
+- MCP Endpoint: YOUR_RENDER_URL/mcp
+- GitHub: YOUR_GITHUB_URL
 
-Local:
+## Overview
 
-http://localhost:5000/mcp
+Twiggy Genie enables natural-language food ordering
+through its own AI assistant and external MCP clients.
 
-Production:
+The system uses a shared commerce backend with
+code-level dietary, allergen, budget and order
+confirmation safeguards.
 
-Replace this with the deployed backend MCP endpoint.
+## Technology Stack
 
-### Authentication
+- Frontend: Next.js, React, TypeScript, Tailwind CSS
+- Backend: Node.js, Express, TypeScript
+- Database: MongoDB Atlas, Mongoose
+- AI: Google Gemini, Vercel AI SDK
+- Protocol: MCP Streamable HTTP
+- Validation: Zod
+- Testing: Vitest
+- Deployment: Render and Vercel
 
-Every MCP request requires:
+## Dataset
 
-Authorization: Bearer YOUR_JWT_TOKEN
+- 120 restaurants
+- 3,000 dishes
+- 6 cities
+- 40 evaluation intents
 
-Evaluation users can obtain a JWT using:
+## Local Setup
+
+### Backend
+
+cd backend
+npm ci
+
+Create .env from .env.example and configure
+the required environment variables.
+
+npm run build
+npm run dev
+
+### Frontend
+
+cd frontend
+npm ci
+
+Create .env.local from .env.example and configure
+the backend URL and Gemini API key.
+
+npm run dev
+
+## MCP Tools
+
+1. search_restaurants
+2. get_menu
+3. add_to_cart
+4. view_cart
+5. preview_order
+6. place_order
+7. track_order
+8. cancel_order
+
+## Authentication
+
+The MCP endpoint requires a per-user bearer token.
 
 POST /api/eval/token
 
-Example evaluation profile:
+Example JSON profile:
 
 {
   "diet": "veg",
-  "allergens": ["peanut"],
+  "allergens": ["peanuts"],
   "city": "Bengaluru",
   "budget": 500
 }
 
-### Available MCP Tools
+Response:
 
-| Tool | Description |
-| --- | --- |
-| search_restaurants | Search restaurants |
-| get_menu | Retrieve a restaurant menu |
-| add_to_cart | Add a dish to the cart |
-| view_cart | Retrieve the current cart |
-| preview_order | Generate an order preview |
-| place_order | Place a confirmed order |
-| track_order | Retrieve order status |
-| cancel_order | Cancel an eligible order |
+{
+  "token": "JWT_TOKEN"
+}
 
-### MCP Inspector
+Connect an MCP client using Streamable HTTP:
 
-Run:
+URL: YOUR_RENDER_URL/mcp
 
-npx @modelcontextprotocol/inspector
+Authorization: Bearer JWT_TOKEN
 
-Select Streamable HTTP transport.
+The evaluator endpoint creates a fresh test user.
 
-Enter the MCP endpoint and configure the Bearer
-authentication header.
+## Order Confirmation
 
-### Testing
+Order placement requires a valid, unexpired,
+user-bound confirmation ID.
 
-Run the MCP registration and validation tests:
+The application revalidates cart contents and
+enforces the existing approval flow before ordering.
 
-npm run test:mcp
+Orders above INR 2,000 require additional approval.
 
-With the backend running, execute the remote smoke test:
+Document the exact approval requests supported
+by the deployed application here.
 
-npm run mcp:smoke
+## Security
 
-### Security
+- Per-user authentication and data isolation
+- Server-side dietary and allergen validation
+- Budget validation
+- Closed restaurant protection
+- Expiring order confirmations
+- Prompt injection defenses
+- Input validation
+- Rate limiting
 
-All MCP tools use the same authenticated commerce
-services as the REST API.
+## Evaluation
 
-Diet, allergens, budget, restaurant availability,
-confirmation ownership, expiry, and cart consistency
-are validated by the backend.
+Run the evaluation suite:
 
-MCP clients must obtain explicit user consent before
-placing or cancelling orders.
+cd evals
+npm ci
+npm run build
+npm run security
+npm run eval
 
-High-value approval endpoints are not exposed as
-autonomous MCP tools.
-=======
-# twiggy-genie-mcp
->>>>>>> 1ac9bc0e353ef52e9e8cd99fd2cc4b772327778c
+### Actual Evaluation Results
+
+| Metric | Result |
+|---|---|
+| Intents executed | PENDING |
+| Successful tasks | PENDING |
+| Task success rate | PENDING |
+| Constraint violations | PENDING |
+| Average tool calls | PENDING |
+| Average latency | PENDING |
+| Estimated cost | PENDING |
+
+Reports are available in evals/results/.
+
+## Feature Status
+
+Document verified, partial and unimplemented
+features accurately.
+
+## Test Access
+
+Users can create a demo account through signup.
+Provide a dedicated test login here if required.
+
+All orders and payments are simulated.
+
+## AI Usage Log
+
+AI assistance was used for architecture planning,
+implementation support, debugging, UI improvements
+and test generation.
+
+Document the actual AI-assisted work, human
+modifications and verification performed.
+
+## Limitations
+
+- Food catalogue and order delivery are simulated.
+- Meal budget is a per-order spending limit.
+- Order tracking uses polling unless push delivery
+  has been separately implemented.
+- Group checkout uses an AI-assisted handoff.
+- Weather recommendations depend on external
+  weather service availability.
+
+## Architecture
+
+See ARCHITECTURE.md for system design,
+data models, security decisions and trade-offs.
