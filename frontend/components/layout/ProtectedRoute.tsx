@@ -1,4 +1,4 @@
-
+git commit -m "docs: update README with developer credits and project attribution"
 "use client";
 
 import { useEffect, type ReactNode } from "react";
