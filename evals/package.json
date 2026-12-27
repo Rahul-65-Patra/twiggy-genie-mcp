@@ -7,7 +7,8 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "eval": "tsx src/run.ts",
     "security": "tsx src/security.ts",
-    "build": "tsc --noEmit"
+    "build": "tsc --noEmit",
+    "review": "tsx src/review.ts"
   },
   "keywords": [],
   "author": "",
