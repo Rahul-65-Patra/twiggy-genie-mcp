@@ -834,6 +834,11 @@ Chitkara University
 
 ---
 
-Built for **India AI Open 2026 by AccioJob**.
 
-Powered by Next.js, Google Gemini, MongoDB and Model Context Protocol.
+## Developer
+
+**Designed & Developed by Rahul Patra**
+
+Powered by Next.js, Google Gemini, MongoDB, and Model Context Protocol (MCP).
+
+© 2026 Twiggy Genie.
