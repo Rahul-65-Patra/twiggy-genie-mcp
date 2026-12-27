@@ -33,9 +33,9 @@ Users can discover restaurants, search for suitable dishes, manage their carts, 
 | Service | Link |
 |---|---|
 | Frontend | [Open Twiggy Genie](https://twiggy-genie-ruddy-five.vercel.app/) |
-| Commerce API | `YOUR_RENDER_URL` |
-| MCP Server | `YOUR_RENDER_URL/mcp` |
-| Health Check | `YOUR_RENDER_URL/api/health` |
+| Commerce API | [Backend Server](https://twiggy-genie-backend-7jgq.onrender.com) |
+| MCP Server | [MCP Endpoint](https://twiggy-genie-backend-7jgq.onrender.com/mcp) |
+| Health Check | [API Health](https://twiggy-genie-backend-7jgq.onrender.com/api/health) |
 | GitHub | [Repository](https://github.com/Rahul-65-Patra/twiggy-genie-mcp) |
 
 ---
@@ -56,31 +56,31 @@ Users can discover restaurants, search for suitable dishes, manage their carts, 
 </p>
 
 
-<!-- Uncomment each image after adding the actual screenshot. -->
-
 ### Landing Page
 
-<!-- ![Landing Page](./docs/screenshots/01-home.png) -->
+![Landing Page](./docs/screenshots/01-home.png)
 
 ### Genie AI Assistant and Live Cart
 
-<!-- ![AI Assistant](./docs/screenshots/02-genie-chat.png) -->
+![AI Assistant](./docs/screenshots/02-genie-chat.png)
 
 ### Restaurant Discovery and Menu
 
-<!-- ![Restaurant Discovery](./docs/screenshots/03-restaurants.png) -->
+![Restaurant Discovery](./docs/screenshots/03-restaurants.png)
 
 ### Secure Checkout and Order Confirmation
 
-<!-- ![Order Confirmation](./docs/screenshots/04-checkout.png) -->
+![Order Confirmation](./docs/screenshots/04-checkout.png)
 
 ### Order Tracking
 
-<!-- ![Order Tracking](./docs/screenshots/05-orders.png) -->
+![Order Tracking](./docs/screenshots/05-orders.png)
 
 ### MCP Inspector
 
-<!-- ![MCP Inspector](./docs/screenshots/06-mcp-inspector.png) -->
+![MCP Inspector](./docs/screenshots/06-mcp-inspector.png)
+
+Hosted MCP Inspector verification: protocol 2025-11-25, eight tools discovered, and a successful restaurant search returning five records out of 18 matches.
 
 ---
 
@@ -199,7 +199,7 @@ twiggy-genie/
 ├── frontend/
 │   ├── app/
 │   │   ├── api/chat/        # AI streaming route
-│   │   ├── api/checkout/    # User-approved checkout
+│   │   ├── api/chat/checkout/ # User-approved checkout
 │   │   ├── chat/
 │   │   ├── explore/
 │   │   ├── restaurants/
@@ -311,7 +311,7 @@ erDiagram
     }
 ```
 
-Cart items and order items are represented as embedded document structures. The diagram shows the logical data relationships rather than separate physical collections for every entity.
+Cart items and order items are represented as embedded document structures. The diagram shows simplified logical data relationships and illustrative field names rather than an exact physical schema or separate collections for every entity.
 
 ---
 
@@ -342,7 +342,8 @@ sequenceDiagram
     API-->>MCP: Validated results
     MCP-->>Agent: Structured tool output
     Agent->>AI: Provide tool results
-    AI-->>UI: Stream response through agent
+    AI-->>Agent: Generate response
+    Agent-->>UI: Stream response and tool trace
     UI-->>User: Recommendations and tool trace
 ```
 
@@ -410,15 +411,16 @@ Create a fresh evaluation user:
 
 ```http
 POST /api/eval/token
+Host: twiggy-genie-backend-7jgq.onrender.com
 Content-Type: application/json
 ```
 
 ```json
 {
   "diet": "veg",
-  "allergens": ["peanut"],
+  "allergens": [],
   "city": "Bengaluru",
-  "budget": 500
+  "budget": 1000
 }
 ```
 
@@ -439,8 +441,13 @@ npx @modelcontextprotocol/inspector
 | Setting | Value |
 |---|---|
 | Transport | Streamable HTTP |
-| Endpoint | `YOUR_RENDER_URL/mcp` |
-| Authorization | `Bearer JWT_TOKEN` |
+| Endpoint | `https://twiggy-genie-backend-7jgq.onrender.com/mcp` |
+| Custom header name | `Authorization` |
+| Custom header value | `Bearer JWT_TOKEN` |
+| Protocol era (tested) | Legacy, 2025-11-25 |
+| Suppress Notification Stream (tested setup) | Enabled |
+
+In Inspector, configure the custom header in Server Settings, then connect and list tools. Run `search_restaurants` with `{"diet":"veg","limit":5}`. Never publish the JWT in screenshots or documentation.
 
 For local testing, use `http://localhost:5000/mcp`.
 
@@ -499,7 +506,9 @@ flowchart TD
     F -->|Yes| G{"Total Above INR 2000?"}
     G -->|Yes| H["Request Additional Approval"]
     G -->|No| I["Validate Confirmation"]
-    H --> I
+    H --> Q{"Additional Approval Granted?"}
+    Q -->|No| X
+    Q -->|Yes| I
     I --> J{"Valid and Unused?"}
     J -->|No| X
     J -->|Yes| K["Create Order"]
@@ -558,7 +567,7 @@ Delivery ETA is estimated using preparation time and geographic travel distance.
 | GET | `/api/health` |
 | POST | `/mcp` |
 
-The frontend additionally provides `/api/chat` and `/api/checkout` through Next.js server routes.
+The frontend additionally provides `/api/chat` and `/api/chat/checkout` through Next.js server routes.
 
 ---
 
@@ -608,7 +617,7 @@ Create `.env` from `.env.example`.
 PORT=5000
 NODE_ENV=development
 MONGODB_URI=YOUR_MONGODB_URI
-JWT_SECRET=YOUR_SECURE_SECRET
+JWT_SECRET=YOUR_RANDOM_SECRET_AT_LEAST_32_CHARACTERS
 FRONTEND_URL=http://localhost:3000
 CONFIRMATION_TTL_SECONDS=300
 HIGH_VALUE_ORDER_LIMIT=2000
@@ -657,7 +666,7 @@ Never commit actual credentials or environment files.
 
 Evaluators can create a fresh account using the [signup page](https://twiggy-genie-ruddy-five.vercel.app/signup).
 
-Suggested profile: Bengaluru, vegetarian, peanut allergy, ₹500 budget.
+Suggested smoke-test profile: Bengaluru, vegetarian, no allergens, ₹1,000 budget. Use separate profiles to test allergen and budget restrictions.
 
 Automated MCP testing uses the evaluation-token endpoint documented above.
 
@@ -689,6 +698,19 @@ npm run eval
 ```
 
 Configure the evaluation environment using the supplied `.env.example` before running the scripts.
+
+### Verified Hosted MCP Smoke Test
+
+| Check | Observed result |
+|---|---|
+| Remote connection | Connected (973 ms) |
+| Protocol | 2025-11-25 |
+| Tool discovery | 8/8 |
+| `search_restaurants` | Successful structured response |
+| Search matches | 18 total, 5 returned |
+| Test profile | Bengaluru, vegetarian, no allergens, INR 1000 budget |
+
+This smoke test verifies connectivity, discovery and one read-only tool execution. It is not a full evaluation of all eight tools or agent safety.
 
 ### Evaluation Results
 
@@ -733,7 +755,7 @@ npm run build
 |---|---|
 | M1: Authentication and profiles | Baseline implementation |
 | M2: Commerce API and simulator | Baseline implementation |
-| M3: Eight authenticated MCP tools | Baseline implementation |
+| M3: Eight authenticated MCP tools | Hosted connection and 8/8 discovery verified; search execution passed; other tool executions not verified here |
 | M4: Genie conversational agent | Baseline implementation |
 | M5: Code-level guardrails | Baseline implementation |
 | M6: Evaluation framework | Actual results pending |
@@ -831,14 +853,5 @@ Computer Science and Engineering Graduate
 Chitkara University
 
 [GitHub Profile](https://github.com/Rahul-65-Patra) · [Live Project](https://twiggy-genie-ruddy-five.vercel.app/)
-
----
-
-
-## Developer
-
-**Designed & Developed by Rahul Patra**
-
-Powered by Next.js, Google Gemini, MongoDB, and Model Context Protocol (MCP).
 
 © 2026 Twiggy Genie.
